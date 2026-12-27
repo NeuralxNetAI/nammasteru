@@ -18,6 +18,7 @@ def test_manim_ast_safety_blocks_unsafe_imports() -> None:
 def test_stage2_render_mp4_streaming_and_adaptive_assessment(tmp_path: Path) -> None:
     settings = Settings(
         env="test",
+        llm_provider="mock",
         data_dir=tmp_path,
         sqlite_path=tmp_path / "stage2.db",
         chroma_dir=tmp_path / "chroma",

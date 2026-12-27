@@ -11,6 +11,7 @@ from nammasteru.config import Settings
 def _make_client(tmp_path: Path) -> TestClient:
     settings = Settings(
         env="test",
+        llm_provider="mock",
         data_dir=tmp_path,
         sqlite_path=tmp_path / "api_test.db",
         chroma_dir=tmp_path / "chroma",

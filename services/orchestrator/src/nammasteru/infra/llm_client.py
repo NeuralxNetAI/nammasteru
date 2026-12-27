@@ -140,10 +140,10 @@ def _normalize_script_payload(data: dict, title: str, latex_formulas: list[str])
         dur = max(5, min(180, dur))
         normalized_scenes.append(
             {
-                "scene_number": int(scene.get("scene_number", idx)),
-                "heading": str(scene.get("heading", f"Scene {idx}: {title}"))[:120],
+                "scene_number": int(scene.get("scene_number") or idx),
+                "heading": (str(scene.get("heading") or "").strip() or f"Scene {idx}: {title}")[:120],
                 "duration_sec": dur,
-                "visual_cue": str(scene.get("visual_cue", f"Pip the Owl illustrates {title}."))[:500],
+                "visual_cue": (str(scene.get("visual_cue") or "").strip() or f"Pip the Owl illustrates {title}.")[:500],
                 "latex_expressions": [str(x) for x in (scene.get("latex_expressions") or latex_formulas[:2])],
                 "dialogue": norm_dialogue,
             }
@@ -161,9 +161,9 @@ def _normalize_script_payload(data: dict, title: str, latex_formulas: list[str])
         )
 
     return {
-        "comedic_hook": str(data.get("comedic_hook", f"Pip the Owl has a funny surprise about {title}!"))[:400],
-        "syllabus_analogy": str(data.get("syllabus_analogy", f"Think of {title} like sharing snacks with friends."))[:600],
-        "exam_summary_30s": str(data.get("exam_summary_30s", f"Quick recap: {title} is easy when we go step by step!"))[:500],
+        "comedic_hook": (str(data.get("comedic_hook") or "").strip() or f"Pip the Owl has a funny surprise about {title}!")[:400],
+        "syllabus_analogy": (str(data.get("syllabus_analogy") or "").strip() or f"Think of {title} like sharing snacks with friends.")[:600],
+        "exam_summary_30s": (str(data.get("exam_summary_30s") or "").strip() or f"Quick recap: {title} is easy when we go step by step!")[:500],
         "scenes": normalized_scenes,
     }
 
@@ -205,13 +205,14 @@ class OllamaLLMClient:
             '"dialogue" (list of {speaker, text, emotion} where emotion is one of: '
             "happy, curious, excited, encouraging, thoughtful, celebrating)."
         )
-        with httpx.Client(timeout=90.0) as client:
+        with httpx.Client(timeout=300.0) as client:
             resp = client.post(
                 f"{self.base_url}/api/chat",
                 json={
                     "model": self.model,
                     "format": "json",
                     "stream": False,
+                    "options": {"num_predict": 700, "temperature": 0.4},
                     "messages": [
                         {
                             "role": "system",
