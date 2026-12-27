@@ -6,8 +6,10 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from nammasteru.domain.assessment import AssessmentPack
 from nammasteru.domain.curriculum import CurriculumDocument
 from nammasteru.domain.profiling import StudentProfile
+from nammasteru.domain.rendering import RenderManifest
 from nammasteru.domain.scripting import LessonScript
 
 
@@ -56,6 +58,18 @@ class SQLiteStore:
                     reviewer_sub TEXT NOT NULL,
                     action TEXT NOT NULL,
                     notes TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS render_manifests (
+                    script_id TEXT PRIMARY KEY,
+                    render_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS assessment_packs (
+                    script_id TEXT PRIMARY KEY,
+                    assessment_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
                 """
@@ -162,3 +176,41 @@ class SQLiteStore:
                 (script_id,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def save_render_manifest(self, manifest: RenderManifest) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO render_manifests (script_id, render_id, payload_json, created_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(script_id) DO UPDATE SET
+                    render_id = excluded.render_id,
+                    payload_json = excluded.payload_json,
+                    created_at = excluded.created_at
+                """,
+                (manifest.script_id, manifest.render_id, manifest.model_dump_json(), manifest.created_at.isoformat()),
+            )
+
+    def get_render_manifest(self, script_id: str) -> RenderManifest | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT payload_json FROM render_manifests WHERE script_id = ?", (script_id,)).fetchone()
+        return RenderManifest.model_validate_json(row["payload_json"]) if row else None
+
+    def save_assessment_pack(self, pack: AssessmentPack) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO assessment_packs (script_id, assessment_id, payload_json, created_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(script_id) DO UPDATE SET
+                    assessment_id = excluded.assessment_id,
+                    payload_json = excluded.payload_json,
+                    created_at = excluded.created_at
+                """,
+                (pack.script_id, pack.assessment_id, pack.model_dump_json(), pack.created_at.isoformat()),
+            )
+
+    def get_assessment_pack(self, script_id: str) -> AssessmentPack | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT payload_json FROM assessment_packs WHERE script_id = ?", (script_id,)).fetchone()
+        return AssessmentPack.model_validate_json(row["payload_json"]) if row else None

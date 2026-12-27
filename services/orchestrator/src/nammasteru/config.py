@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     sqlite_path: Path = Path("./data/nammasteru.db")
     chroma_dir: Path = Path("./data/chroma")
     upload_dir: Path = Path("./data/uploads")
+    assets_dir: Path = Path("./data/assets")
+    renders_dir: Path = Path("./data/renders")
 
     llm_provider: Literal["mock", "ollama"] = "mock"
     ollama_base_url: str = "http://127.0.0.1:11434"
@@ -43,3 +45,5 @@ class Settings(BaseSettings):
         self.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
         self.chroma_dir.mkdir(parents=True, exist_ok=True)
         self.upload_dir.mkdir(parents=True, exist_ok=True)
+        self.assets_dir.mkdir(parents=True, exist_ok=True)
+        self.renders_dir.mkdir(parents=True, exist_ok=True)

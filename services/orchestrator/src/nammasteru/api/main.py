@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from nammasteru.api.deps import build_container
-from nammasteru.api.routes import auth, curriculum, health, profiles, scripts
+from nammasteru.api.routes import assessments, auth, curriculum, health, profiles, renders, scripts
 from nammasteru.config import Settings
 
 
@@ -33,7 +33,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'"
+        )
         return response
 
     app.include_router(health.router)
@@ -41,6 +43,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(curriculum.router)
     app.include_router(scripts.router)
     app.include_router(profiles.router)
+    app.include_router(renders.router)
+    app.include_router(assessments.router)
     return app
 
 

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
+from nammasteru.agents.assessment import AdaptiveAssessmentAgent
+from nammasteru.agents.compositor import CompositingRenderAgent
 from nammasteru.agents.graph import ScriptingOrchestrator
 from nammasteru.agents.hitl import HITLValidationGate
 from nammasteru.agents.ingestion import CurriculumIngestionAgent
@@ -30,6 +32,8 @@ class AppContainer:
     orchestrator: ScriptingOrchestrator
     hitl_gate: HITLValidationGate
     pacing_controller: MasteryPacingController
+    compositor: CompositingRenderAgent
+    assessment_agent: AdaptiveAssessmentAgent
 
 
 def build_container(settings: Settings | None = None) -> AppContainer:
@@ -43,6 +47,7 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         if cfg.llm_provider == "ollama"
         else MockLocalLLMClient()
     )
+    pacing = MasteryPacingController(store=store)
     return AppContainer(
         settings=cfg,
         teacher_pin_hash=hash_pin(cfg.teacher_pin),
@@ -52,7 +57,9 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         ingestion_agent=CurriculumIngestionAgent(store=store, vector_store=vector_store),
         orchestrator=ScriptingOrchestrator(store=store, vector_store=vector_store, llm_client=llm_client),
         hitl_gate=HITLValidationGate(store=store),
-        pacing_controller=MasteryPacingController(store=store),
+        pacing_controller=pacing,
+        compositor=CompositingRenderAgent(assets_dir=cfg.assets_dir, renders_dir=cfg.renders_dir),
+        assessment_agent=AdaptiveAssessmentAgent(pacing_controller=pacing),
     )
 
 
