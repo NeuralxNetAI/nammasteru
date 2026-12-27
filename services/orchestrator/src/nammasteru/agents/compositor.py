@@ -1,4 +1,4 @@
-"""Stage 2: Compositing & Rendering (FFmpeg) Agent."""
+"""Stage 2.5: Compositing & Rendering (Animated Frames + Kokoro Audio + FFmpeg) Agent."""
 
 from __future__ import annotations
 
@@ -17,19 +17,25 @@ from nammasteru.domain.scripting import LessonScript, ScriptStatus
 
 
 class CompositingRenderAgent:
-    """Orchestrates Visuals + Voice + LipSync + FFmpeg into a browser-playable .mp4."""
+    """Orchestrates Visuals + Voice + LipSync + FFmpeg into an animated H.264 .mp4."""
 
-    def __init__(self, assets_dir: Path, renders_dir: Path) -> None:
+    def __init__(
+        self,
+        assets_dir: Path,
+        renders_dir: Path,
+        models_dir: Path | None = None,
+        kokoro_voice: str = "af_heart",
+    ) -> None:
         self.assets_dir = assets_dir
         self.renders_dir = renders_dir
         self.renders_dir.mkdir(parents=True, exist_ok=True)
-        self.visuals = ScientificVisualsAgent(assets_dir)
-        self.voice = VoiceAudioAgent(assets_dir)
+        self.visuals = ScientificVisualsAgent(assets_dir, fps=10)
+        self.voice = VoiceAudioAgent(assets_dir, models_dir=models_dir, voice=kokoro_voice)
         self.lipsync = CharacterLipSyncAgent(assets_dir)
         self._ffmpeg_bin = shutil.which("ffmpeg") or imageio_ffmpeg.get_ffmpeg_exe()
 
     def render_script(self, script: LessonScript) -> RenderManifest:
-        """Render an HITL-approved LessonScript to an H.264 MP4 video."""
+        """Render an HITL-approved LessonScript to an animated H.264 MP4 video."""
         if script.status != ScriptStatus.APPROVED:
             raise PermissionError("HITL Gate: Only APPROVED scripts may be rendered.")
 
@@ -44,9 +50,10 @@ class CompositingRenderAgent:
             manim_path, img_path = self.visuals.render_scene_visual(script, scene)
             wav_path, dur = self.voice.synthesize_scene_audio(script, scene)
             cues = self.lipsync.generate_scene_lipsync(script, scene, wav_path, dur)
+            frames_dir = self.visuals.render_animated_frames(script, scene, dur, cues)
 
             seg_mp4 = work_dir / f"segment_{scene.scene_number}.mp4"
-            self._encode_scene_segment(img_path, wav_path, dur, seg_mp4)
+            self._encode_animated_segment(frames_dir, wav_path, dur, seg_mp4)
             segment_paths.append(seg_mp4)
             total_duration += dur
 
@@ -73,21 +80,19 @@ class CompositingRenderAgent:
             scenes=scene_assets,
         )
 
-    def _encode_scene_segment(self, img_path: Path, wav_path: Path, duration_sec: float, out_mp4: Path) -> None:
+    def _encode_animated_segment(self, frames_dir: Path, wav_path: Path, duration_sec: float, out_mp4: Path) -> None:
         subprocess.run(
             [
                 self._ffmpeg_bin,
                 "-y",
-                "-loop",
-                "1",
+                "-framerate",
+                str(self.visuals.fps),
                 "-i",
-                str(img_path),
+                str(frames_dir / "frame_%04d.png"),
                 "-i",
                 str(wav_path),
                 "-c:v",
                 "libx264",
-                "-tune",
-                "stillimage",
                 "-pix_fmt",
                 "yuv420p",
                 "-c:a",

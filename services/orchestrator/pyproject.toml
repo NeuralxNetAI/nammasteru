@@ -16,6 +16,8 @@ dependencies = [
   "python-multipart>=0.0.20",
   "pillow>=11.0.0",
   "imageio-ffmpeg>=0.6.0",
+  "kokoro-onnx>=0.4.9",
+  "soundfile>=0.13.1",
 ]
 
 [dependency-groups]

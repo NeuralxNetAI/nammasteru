@@ -58,7 +58,12 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         orchestrator=ScriptingOrchestrator(store=store, vector_store=vector_store, llm_client=llm_client),
         hitl_gate=HITLValidationGate(store=store),
         pacing_controller=pacing,
-        compositor=CompositingRenderAgent(assets_dir=cfg.assets_dir, renders_dir=cfg.renders_dir),
+        compositor=CompositingRenderAgent(
+            assets_dir=cfg.assets_dir,
+            renders_dir=cfg.renders_dir,
+            models_dir=cfg.models_dir,
+            kokoro_voice=cfg.kokoro_voice,
+        ),
         assessment_agent=AdaptiveAssessmentAgent(pacing_controller=pacing),
     )
 

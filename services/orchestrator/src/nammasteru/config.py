@@ -26,10 +26,12 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./data/uploads")
     assets_dir: Path = Path("./data/assets")
     renders_dir: Path = Path("./data/renders")
+    models_dir: Path = Path("./data/models")
 
     llm_provider: Literal["mock", "ollama"] = "mock"
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5-coder:7b"
+    ollama_model: str = "llama3.2:3b"
+    kokoro_voice: str = "af_heart"
 
     secret_key: str = Field(
         default="local-dev-secret-key-change-in-production-32chars",
@@ -47,3 +49,4 @@ class Settings(BaseSettings):
         self.upload_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
         self.renders_dir.mkdir(parents=True, exist_ok=True)
+        self.models_dir.mkdir(parents=True, exist_ok=True)
